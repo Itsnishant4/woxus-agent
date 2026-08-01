@@ -11,6 +11,8 @@ from .config import load_config
 from .middleware import license_check_middleware, trial_limiter_middleware
 
 
+import utils.transport
+import utils.session
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     config = load_config()

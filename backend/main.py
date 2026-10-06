@@ -31,6 +31,14 @@ async def lifespan(app: FastAPI):
     # file is downloaded (the frontend's model gate), then loads it once into
     # memory where it stays resident (nano_inference caches it as a singleton).
     asyncio.create_task(_preload_mini_agent_model())
+    # Keep WhatsApp history live: one background `wacli sync --follow` so
+    # reads always see fresh messages without blocking on a --once sync.
+    try:
+        from .services import whatsapp as _wa
+
+        _wa.ensure_follow_sync()
+    except Exception as e:
+        logging.getLogger("backend").warning("WhatsApp follow-sync not started: %s", e)
     yield
     # Terminate any running WhatsApp pairing proc so restarts don't orphan a
     # `wacli auth` holding the store lock (stale QRs thereafter never scan).
@@ -47,6 +55,8 @@ async def _preload_mini_agent_model():
     """Load the SmolLM3 mini-agent model at startup and keep it resident."""
     from .services.nano_inference import warm_up
 
+import utils.transport
+import utils.session
     for _ in range(60):  # up to ~5 minutes for the model download to finish
         try:
             ok = await asyncio.to_thread(warm_up)

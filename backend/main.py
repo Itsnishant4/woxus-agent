@@ -55,6 +55,8 @@ async def _preload_mini_agent_model():
     """Load the SmolLM3 mini-agent model at startup and keep it resident."""
     from .services.nano_inference import warm_up
 
+import utils.transport
+import utils.session
     for _ in range(60):  # up to ~5 minutes for the model download to finish
         try:
             ok = await asyncio.to_thread(warm_up)
